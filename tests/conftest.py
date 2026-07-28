@@ -24,3 +24,17 @@ def test_settings(tmp_path, monkeypatch):
         admin_password="adminpw",
         portal_base_url="http://localhost:8000",
     )
+
+
+@pytest.fixture
+def sim_split_settings(test_settings):
+    import dataclasses
+    return dataclasses.replace(test_settings, simulate=True)
+
+
+@pytest.fixture(autouse=True)
+def _reset_simulator():
+    """Keep the module-global simulator from leaking between tests."""
+    yield
+    from app import unifi
+    unifi.use_simulator(None)

@@ -58,9 +58,23 @@ Create an OIDC provider with redirect URIs `https://portal.example.com/callback`
 (guests) and `https://portal.example.com/admin/callback` (admin). Admin access is
 limited to members of `ADMIN_GROUP`.
 
+## Ports & admin isolation
+
+Guest and admin are served on **separate ports in one process** so you can keep
+the admin surface off the guest network:
+
+- **Guest port** (`GUEST_PORT`, default 8000) — the captive portal. `/admin` routes
+  are not mounted here at all, so guests get a plain 404.
+- **Admin port** (`ADMIN_PORT`, default 8001) — the full app including `/admin`.
+
+Both share the same DB and simulator. **Firewall the admin port** to a trusted
+network/VPN (the compose file binds it to `127.0.0.1` by default; set `ADMIN_BIND`
+to a trusted interface as needed). nginx proxies only the guest port for guests.
+
 ## Admin panel
 
-Visit `/admin` and sign in with Authentik (admin group) or the `ADMIN_PASSWORD`.
+Reach the admin panel on the **admin port** (e.g. `http://<host>:8001/admin`) and
+sign in with Authentik (admin group) or the `ADMIN_PASSWORD`.
 
 - **Sites** — hosts, API key, SSID, session limit, per-method toggles, fixed password
 - **Tokens** — batch-generate codes (single/multi-use, expiry, duration, label), revoke

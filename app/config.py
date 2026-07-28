@@ -39,6 +39,10 @@ class Settings:
     portal_base_url: str
     simulate: bool = False
     sim_churn_seconds: int = 20
+    guest_port: int = 8000
+    admin_port: int = 8001
+    guest_bind: str = "0.0.0.0"
+    admin_bind: str = "0.0.0.0"
 
 
 def load_settings() -> Settings:
@@ -50,6 +54,10 @@ def load_settings() -> Settings:
         portal_base_url=os.environ.get("PORTAL_BASE_URL", "http://localhost:8000"),
         simulate=os.environ.get("UNIFI_SIMULATE", "").lower() in ("1", "true", "yes"),
         sim_churn_seconds=int(os.environ.get("UNIFI_SIM_CHURN_SECONDS", "20")),
+        guest_port=int(os.environ.get("GUEST_PORT", "8000")),
+        admin_port=int(os.environ.get("ADMIN_PORT", "8001")),
+        guest_bind=os.environ.get("GUEST_BIND", "0.0.0.0"),
+        admin_bind=os.environ.get("ADMIN_BIND", "0.0.0.0"),
     )
 
 

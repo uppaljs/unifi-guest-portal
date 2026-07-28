@@ -1,4 +1,11 @@
-"""FastAPI application factory and guest-facing routes."""
+"""FastAPI application factory.
+
+Two serving shapes share one code path:
+- create_app(): a single combined app (guest + admin) for simple single-port runs.
+- create_split_apps(): a guest app (no /admin) and an admin app (full), sharing the
+  same DB + simulator, so the admin surface can be bound to a separate, firewalled
+  port. See app/serve.py.
+"""
 import asyncio
 import contextlib
 import logging
@@ -32,7 +39,8 @@ async def _churn_loop(app, interval: int):
 async def _lifespan(app: FastAPI):
     task = None
     settings = app.state.settings
-    if app.state.sim is not None and settings.sim_churn_seconds > 0:
+    if getattr(app.state, "run_churn", False) and app.state.sim is not None \
+            and settings.sim_churn_seconds > 0:
         task = asyncio.create_task(_churn_loop(app, settings.sim_churn_seconds))
         logger.info("Auto-churn every %ds.", settings.sim_churn_seconds)
     try:
@@ -44,53 +52,86 @@ async def _lifespan(app: FastAPI):
                 await task
 
 
-def create_app(settings=None) -> FastAPI:
-    settings = settings or config.load_settings()
-
-    app = FastAPI(lifespan=_lifespan)
-    app.state.settings = settings
-    app.state.templates = templates
-    app.state.cipher = crypto.make_cipher(settings.encryption_key)
-
-    # Ensure the DB directory exists, connect, init schema, seed once.
+def _build_core(settings):
+    """Create the shared resources (DB, cipher, simulator) exactly once."""
+    cipher = crypto.make_cipher(settings.encryption_key)
     db_dir = os.path.dirname(settings.db_path)
     if db_dir:
         os.makedirs(db_dir, exist_ok=True)
     conn = db.connect(settings.db_path)
     db.init_schema(conn)
-    if config.seed_if_empty(conn, app.state.cipher):
+    if config.seed_if_empty(conn, cipher):
         logger.info("Seeded DB from environment (first boot).")
-    app.state.conn = conn
 
-    # Optional in-process UniFi simulator (no real controller needed).
     from app import unifi
-    app.state.sim = None
+    sim = None
     if settings.simulate:
         from app import models
         from app.unifi_sim import SimulatedController, SqliteSimStore
         sim = SimulatedController(store=SqliteSimStore(conn))
-        if sim.is_empty():  # only seed a fresh (unpersisted) simulation
-            sim.seed(models.list_sites(conn, app.state.cipher), per_site=3)
-        unifi.use_simulator(sim)
-        app.state.sim = sim
+        if sim.is_empty():
+            sim.seed(models.list_sites(conn, cipher), per_site=3)
         logger.info("UniFi SIMULATION mode enabled.")
-    else:
-        unifi.use_simulator(None)
+    unifi.use_simulator(sim)
+    return {"settings": settings, "cipher": cipher, "conn": conn, "sim": sim}
 
+
+def _apply_core(app: FastAPI, core: dict, *, run_churn: bool):
+    app.state.settings = core["settings"]
+    app.state.templates = templates
+    app.state.cipher = core["cipher"]
+    app.state.conn = core["conn"]
+    app.state.sim = core["sim"]
+    app.state.run_churn = run_churn
     app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
     @app.get("/healthz")
     async def healthz():
         return {"status": "ok"}
 
-    from app.admin.routes import router as admin_router
-    app.include_router(admin_router)
 
-    from app.guest import router as guest_router
-    app.include_router(guest_router)
+def _guest_router():
+    from app.guest import router
+    return router
 
+
+def _admin_router():
+    from app.admin.routes import router
+    return router
+
+
+def create_app(settings=None) -> FastAPI:
+    """Single combined app (guest + admin) on one port."""
+    settings = settings or config.load_settings()
+    core = _build_core(settings)
+    app = FastAPI(lifespan=_lifespan)
+    _apply_core(app, core, run_churn=True)
+    app.include_router(_admin_router())
+    app.include_router(_guest_router())
     return app
 
 
-# Module-level app for `uvicorn app.main:app`
+def create_split_apps(settings=None):
+    """Return (guest_app, admin_app) sharing one DB + simulator.
+
+    guest_app serves only guest routes (no /admin → guests get 404).
+    admin_app serves the full app (admin + guest routes, for branding previews).
+    Churn runs once, on the guest app.
+    """
+    settings = settings or config.load_settings()
+    core = _build_core(settings)
+
+    guest_app = FastAPI(lifespan=_lifespan)
+    _apply_core(guest_app, core, run_churn=True)
+    guest_app.include_router(_guest_router())
+
+    admin_app = FastAPI()
+    _apply_core(admin_app, core, run_churn=False)
+    admin_app.include_router(_admin_router())
+    admin_app.include_router(_guest_router())
+
+    return guest_app, admin_app
+
+
+# Module-level app for `uvicorn app.main:app` (single-port).
 app = create_app() if os.environ.get("PORTAL_ENCRYPTION_KEY") else None
