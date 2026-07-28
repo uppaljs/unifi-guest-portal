@@ -1,0 +1,36 @@
+{% extends "admin/base.html" %}
+{% block title %}Simulator{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>UniFi Simulator</h1>
+  {% if enabled %}
+    <p class="muted">Simulation mode is <strong>on</strong> (UNIFI_SIMULATE=true). All
+    controller calls are served by an in-process simulator — no real UniFi needed.
+    Guest authorizations and admin actions mutate this simulated state live.</p>
+    <table>
+      <tr><th>Site</th><th>SSID</th><th>Simulated clients</th><th></th></tr>
+      {% for s in sites %}
+      <tr>
+        <td>{{ s.name }}</td>
+        <td>{{ s.ssid }}</td>
+        <td>{{ counts.get(s.id, 0) }}</td>
+        <td style="white-space:nowrap;">
+          <form method="post" action="/admin/simulator/spawn" style="display:inline;margin:0;">
+            <input type="hidden" name="site" value="{{ s.id }}">
+            <button class="btn" style="padding:4px 10px;font-size:.8rem;">Spawn guest</button>
+          </form>
+          <a class="btn secondary" style="padding:4px 10px;font-size:.8rem;" href="/admin/clients?site={{ s.id }}">View clients</a>
+          <form method="post" action="/admin/simulator/clear" style="display:inline;margin:0;" onsubmit="return confirm('Clear all simulated clients for {{ s.name }}?');">
+            <input type="hidden" name="site" value="{{ s.id }}">
+            <button class="btn danger" style="padding:4px 10px;font-size:.8rem;">Clear</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+  {% else %}
+    <p class="muted">Simulation mode is <strong>off</strong>. Set <code>UNIFI_SIMULATE=true</code>
+    and restart to drive the portal without a real UniFi controller.</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends "admin/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>{{ title }}</h1>
+  {% if is_global %}
+    <p class="muted">These defaults apply to every site unless a site overrides them.</p>
+  {% else %}
+    <nav class="tabs" style="margin-bottom:16px;">
+      <a href="/admin/sites/{{ site.id }}">Settings</a>
+      <a href="/admin/sites/{{ site.id }}/branding"><strong>Branding</strong></a>
+      <a href="/admin/sites/{{ site.id }}/preview" target="_blank">Preview portal ↗</a>
+    </nav>
+    <p class="muted">Leave a field blank to inherit the global default.</p>
+  {% endif %}
+
+  <form method="post" action="{{ post_url }}">
+    <div class="row">
+      <div><label>Company name</label><input name="company_name" value="{{ values.company_name or '' }}"></div>
+      <div><label>Primary color</label><input name="primary_color" type="color" value="{{ values.primary_color or '#005ED9' }}"></div>
+    </div>
+    <label><input type="checkbox" name="show_site_name" {{ 'checked' if values.show_site_name else '' }}> Show site name on portal</label>
+    <label>Footer text</label><input name="footer_text" value="{{ values.footer_text or '' }}">
+    <div class="row">
+      <div><label>Landing headline</label><input name="landing_headline" value="{{ values.landing_headline or '' }}"></div>
+      <div><label>Landing message</label><input name="landing_message" value="{{ values.landing_message or '' }}"></div>
+    </div>
+    <div class="row">
+      <div><label>Success headline</label><input name="success_headline" value="{{ values.success_headline or '' }}"></div>
+      <div><label>Success message</label><input name="success_message" value="{{ values.success_message or '' }}"></div>
+    </div>
+    <div class="row">
+      <div><label>Success redirect URL <span class="muted">(blank = auto)</span></label><input name="success_redirect_url" value="{{ values.success_redirect_url or '' }}"></div>
+      <div><label>Countdown seconds</label><input name="success_countdown_seconds" type="number" value="{{ values.success_countdown_seconds or 15 }}"></div>
+    </div>
+    <button class="btn" style="margin-top:16px;" type="submit">Save branding</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Images</h2>
+  {% set sid = site.id if site else '_global' %}
+  <div class="row">
+    <div>
+      <label>Logo (footer)</label>
+      {% if values.has_logo %}<div><img src="/branding/{{ sid }}/logo" style="max-height:60px;margin:8px 0;"></div>{% endif %}
+      <form method="post" action="{{ post_url }}/upload" enctype="multipart/form-data">
+        <input type="hidden" name="which" value="logo">
+        <input type="file" name="image" accept="image/png,image/jpeg,image/svg+xml,image/webp" required>
+        <button class="btn secondary" style="margin-top:8px;" type="submit">Upload logo</button>
+      </form>
+    </div>
+    <div>
+      <label>Hero image</label>
+      {% if values.has_hero %}<div><img src="/branding/{{ sid }}/hero" style="max-height:60px;border-radius:50%;margin:8px 0;"></div>{% endif %}
+      <form method="post" action="{{ post_url }}/upload" enctype="multipart/form-data">
+        <input type="hidden" name="which" value="hero">
+        <input type="file" name="image" accept="image/png,image/jpeg,image/svg+xml,image/webp" required>
+        <button class="btn secondary" style="margin-top:8px;" type="submit">Upload hero</button>
+      </form>
+    </div>
+  </div>
+  <p class="muted" style="margin-top:10px;">PNG, JPG, SVG or WebP · max 512 KB.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+services:
+  portal:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - PORTAL_DB_PATH=/data/portal.db
+    volumes:
+      - portal-data:/data
+    expose:
+      - "8000"
+
+  nginx:
+    image: nginx:alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - portal
+
+volumes:
+  portal-data:

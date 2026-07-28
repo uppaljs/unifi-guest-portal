@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Admin{% endblock %} · Guest Portal</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+           background: #f4f6f8; color: #1a1a1a; }
+    header { background: #005ED9; color: #fff; padding: 14px 24px; display: flex;
+             align-items: center; justify-content: space-between; }
+    header a { color: #fff; text-decoration: none; margin-left: 16px; font-size: .9rem; }
+    header .brand { font-weight: 700; font-size: 1.05rem; }
+    main { max-width: 960px; margin: 24px auto; padding: 0 20px; }
+    .card { background: #fff; border-radius: 10px; padding: 24px; box-shadow: 0 1px 4px rgba(0,0,0,.08); margin-bottom: 20px; }
+    h1 { font-size: 1.4rem; margin-bottom: 16px; }
+    h2 { font-size: 1.1rem; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #eee; font-size: .9rem; }
+    label { display: block; margin: 10px 0 4px; font-size: .85rem; font-weight: 600; }
+    input, select { width: 100%; padding: 8px 10px; border: 1px solid #ccc; border-radius: 6px; font-size: .9rem; }
+    .row { display: flex; gap: 16px; flex-wrap: wrap; }
+    .row > div { flex: 1; min-width: 180px; }
+    .btn { display: inline-block; background: #005ED9; color: #fff; border: 0; padding: 9px 18px;
+           border-radius: 6px; font-weight: 600; cursor: pointer; text-decoration: none; font-size: .9rem; }
+    .btn.danger { background: #c62828; }
+    .btn.secondary { background: #6b7280; }
+    .err { background: #fdecea; color: #b71c1c; padding: 10px 14px; border-radius: 6px; margin-bottom: 14px; }
+    .muted { color: #777; font-size: .8rem; }
+    nav.tabs a { margin-right: 14px; font-size: .9rem; text-decoration: none; color: #005ED9; }
+  </style>
+</head>
+<body>
+{% if session %}
+<header>
+  <span class="brand">Guest Portal Admin
+    {% if request.app.state.sim %}<span style="background:#ff9800;color:#111;font-size:.65rem;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:8px;vertical-align:middle;">SIMULATION</span>{% endif %}
+  </span>
+  <nav>
+    <a href="/admin">Dashboard</a>
+    <a href="/admin/sites">Sites</a>
+    <a href="/admin/tokens">Tokens</a>
+    <a href="/admin/clients">Clients</a>
+    <a href="/admin/branding">Branding</a>
+    {% if request.app.state.sim %}<a href="/admin/simulator">Simulator</a>{% endif %}
+    <a href="/admin/audit">Audit</a>
+    <a href="/admin/logout">Logout</a>
+  </nav>
+</header>
+{% endif %}
+<main>
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ branding.success_headline or "You're connected!" }}</h1>
+{% if branding.show_site_name %}<p>Welcome to {{ site.name }} Guest WiFi.</p>{% endif %}
+{% if branding.success_message %}<p>{{ branding.success_message }}</p>{% endif %}
+<p>Your device has been authorized for <strong>{{ duration_hours }} hours</strong>.</p>
+<p style="color: #999; font-size: 0.85rem;">This window will close in <span id="countdown">{{ branding.success_countdown_seconds or 15 }}</span> seconds...</p>
+<script>
+    let seconds = {{ branding.success_countdown_seconds or 15 }};
+    const el = document.getElementById('countdown');
+    const customRedirect = "{{ success_redirect_url or '' }}";
+    const timer = setInterval(() => {
+        seconds--;
+        el.textContent = seconds;
+        if (seconds <= 0) {
+            clearInterval(timer);
+            if (customRedirect) {
+                window.location.href = customRedirect;
+                return;
+            }
+            const ua = "{{ user_agent }}";
+            if (ua.includes("iphone") || ua.includes("ipad") || ua.includes("mac")) {
+                window.location.href = "http://captive.apple.com/hotspot-detect.html";
+            } else if (ua.includes("android")) {
+                window.location.href = "http://connectivitycheck.gstatic.com/generate_204";
+            } else if (ua.includes("windows")) {
+                window.location.href = "http://www.msftconnecttest.com/connecttest.txt";
+            } else {
+                window.location.href = "{{ original_url }}";
+            }
+        }
+    }, 1000);
+</script>
+{% endblock %}

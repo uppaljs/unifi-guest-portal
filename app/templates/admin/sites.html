@@ -1,0 +1,20 @@
+{% extends "admin/base.html" %}
+{% block title %}Sites{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Sites</h1>
+  <table>
+    <tr><th>ID</th><th>Name</th><th>SSID</th><th>Methods</th><th>Limit</th></tr>
+    {% for s in sites %}
+    <tr>
+      <td>{{ s.id }}</td>
+      <td><a href="/admin/sites/{{ s.id }}">{{ s.name }}</a></td>
+      <td>{{ s.ssid }}</td>
+      <td>{% if s.oidc_enabled %}OIDC {% endif %}{% if s.password_enabled %}Password {% endif %}{% if s.token_enabled %}Token{% endif %}</td>
+      <td>{{ s.session_limit_minutes }} min</td>
+    </tr>
+    {% endfor %}
+  </table>
+  <p style="margin-top:16px;"><a class="btn" href="/admin/sites/new">+ New site</a></p>
+</div>
+{% endblock %}

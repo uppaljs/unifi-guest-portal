@@ -1,0 +1,19 @@
+{% extends "admin/base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Dashboard</h1>
+  <p class="muted">Signed in as {{ session["subject"] }} ({{ session["method"] }}).</p>
+  <table>
+    <tr><th>Site</th><th>SSID</th><th>Methods</th><th>Session limit</th></tr>
+    {% for s in sites %}
+    <tr>
+      <td><a href="/admin/sites/{{ s.id }}">{{ s.name }}</a></td>
+      <td>{{ s.ssid }}</td>
+      <td>{% if s.oidc_enabled %}OIDC {% endif %}{% if s.password_enabled %}Password {% endif %}{% if s.token_enabled %}Token{% endif %}</td>
+      <td>{{ s.session_limit_minutes }} min</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

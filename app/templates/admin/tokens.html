@@ -1,0 +1,52 @@
+{% extends "admin/base.html" %}
+{% block title %}Tokens{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Generate access codes</h1>
+  <form method="post" action="/admin/tokens">
+    <div class="row">
+      <div><label>Quantity</label><input name="quantity" type="number" value="1" min="1" max="500"></div>
+      <div><label>Site</label>
+        <select name="site_id">
+          <option value="">Any site</option>
+          {% for s in sites %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      <div><label>Max uses <span class="muted">(blank = unlimited)</span></label><input name="max_uses" type="number" min="1" placeholder="1"></div>
+      <div><label>Duration (minutes)</label><input name="duration_minutes" type="number" value="1440"></div>
+    </div>
+    <div class="row">
+      <div><label>Expires at <span class="muted">(YYYY-MM-DD HH:MM, blank = never)</span></label><input name="expires_at" placeholder=""></div>
+      <div><label>Label</label><input name="label" placeholder="e.g. Summer event"></div>
+    </div>
+    <button class="btn" style="margin-top:16px;" type="submit">Generate</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Existing codes</h2>
+  <table>
+    <tr><th>Code</th><th>Site</th><th>Uses</th><th>Duration</th><th>Expires</th><th>Label</th><th>Status</th><th></th></tr>
+    {% for t in tokens %}
+    <tr style="{{ 'opacity:.5;' if t.revoked else '' }}">
+      <td><code>{{ t.code }}</code></td>
+      <td>{{ t.site_id or 'any' }}</td>
+      <td>{{ t.uses }}{% if t.max_uses %}/{{ t.max_uses }}{% else %}/∞{% endif %}</td>
+      <td>{{ t.duration_minutes }} min</td>
+      <td>{{ t.expires_at or 'never' }}</td>
+      <td>{{ t.label or '' }}</td>
+      <td>{{ 'revoked' if t.revoked else 'active' }}</td>
+      <td>
+        {% if not t.revoked %}
+        <form method="post" action="/admin/tokens/{{ t.id }}/revoke" style="margin:0;">
+          <button class="btn danger" style="padding:4px 10px;font-size:.8rem;" type="submit">Revoke</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

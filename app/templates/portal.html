@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ site.name }} Guest WiFi</h1>
+<p>Please choose how you'd like to connect.</p>
+
+{% if methods.oidc %}
+  <a class="btn" style="width:100%;box-sizing:border-box;" href="/portal/oidc?state={{ state | urlencode }}">Sign in</a>
+{% endif %}
+
+{% if methods.password %}
+  <form method="post" action="/portal/password" style="margin-top:16px;text-align:left;">
+    <input type="hidden" name="state" value="{{ state }}">
+    <label style="font-size:.85rem;font-weight:600;">WiFi password</label>
+    <input type="password" name="password" required
+           style="width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;margin:6px 0;">
+    <button class="btn" style="width:100%;box-sizing:border-box;" type="submit">Connect</button>
+  </form>
+{% endif %}
+
+{% if methods.token %}
+  <form method="post" action="/portal/token" style="margin-top:16px;text-align:left;">
+    <input type="hidden" name="state" value="{{ state }}">
+    <label style="font-size:.85rem;font-weight:600;">Access code</label>
+    <input type="text" name="code" required autocapitalize="characters"
+           style="width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;margin:6px 0;text-transform:uppercase;">
+    <button class="btn" style="width:100%;box-sizing:border-box;" type="submit">Redeem code</button>
+  </form>
+{% endif %}
+
+{% if not methods.oidc and not methods.password and not methods.token %}
+  <p style="color:#c62828;">No login methods are enabled for this network. Please ask for assistance.</p>
+{% endif %}
+{% endblock %}

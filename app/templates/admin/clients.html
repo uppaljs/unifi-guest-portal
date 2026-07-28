@@ -1,0 +1,53 @@
+{% extends "admin/base.html" %}
+{% block title %}Clients{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Connected clients</h1>
+  <form method="get" action="/admin/clients" style="margin-bottom:16px;">
+    <label>Site</label>
+    <select name="site" onchange="this.form.submit()">
+      {% for s in sites %}
+      <option value="{{ s.id }}" {{ 'selected' if selected and s.id == selected.id else '' }}>{{ s.name }} ({{ s.ssid }})</option>
+      {% endfor %}
+    </select>
+  </form>
+  {% if request.app.state.sim and selected %}
+  <form method="post" action="/admin/simulator/spawn" style="margin-bottom:16px;">
+    <input type="hidden" name="site" value="{{ selected.id }}">
+    <button class="btn" style="padding:5px 12px;font-size:.8rem;">+ Spawn simulated guest</button>
+    <span class="muted">Simulation mode — these are fake clients.</span>
+  </form>
+  {% endif %}
+  {% if not clients %}
+    <p class="muted">No connected clients (or the controller is unreachable).</p>
+  {% else %}
+  <table>
+    <tr><th>Device</th><th>MAC</th><th>IP</th><th>AP</th><th>Uptime</th><th>Down / Up</th><th>Signal</th><th>Actions</th></tr>
+    {% for c in clients %}
+    <tr>
+      <td>{{ c.name or c.hostname or '—' }}</td>
+      <td><code>{{ c.mac }}</code></td>
+      <td>{{ c.ip }}</td>
+      <td>{{ c.ap_mac }}</td>
+      <td>{{ (c.uptime // 60) }} min</td>
+      <td>{{ (c.rx_bytes / 1048576) | round(1) }} / {{ (c.tx_bytes / 1048576) | round(1) }} MB</td>
+      <td>{{ c.signal if c.signal is not none else '—' }}</td>
+      <td style="white-space:nowrap;">
+        {% set base = '/admin/clients/' ~ selected.id ~ '/' ~ c.mac %}
+        <form method="post" action="{{ base }}/kick" style="display:inline;margin:0;"><button class="btn danger" style="padding:3px 8px;font-size:.75rem;">Kick</button></form>
+        <form method="post" action="{{ base }}/ban" style="display:inline;margin:0;"><button class="btn danger" style="padding:3px 8px;font-size:.75rem;">Ban</button></form>
+        <form method="post" action="{{ base }}/unban" style="display:inline;margin:0;"><button class="btn secondary" style="padding:3px 8px;font-size:.75rem;">Unban</button></form>
+        <form method="post" action="{{ base }}/extend" style="display:inline;margin:0;">
+          <input type="hidden" name="minutes" value="60"><button class="btn" style="padding:3px 8px;font-size:.75rem;">+60m</button>
+        </form>
+        <form method="post" action="{{ base }}/rename" style="display:inline;margin:0;">
+          <input name="name" placeholder="name" style="width:80px;padding:2px 4px;font-size:.75rem;">
+          <button class="btn secondary" style="padding:3px 8px;font-size:.75rem;">Rename</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+</div>
+{% endblock %}

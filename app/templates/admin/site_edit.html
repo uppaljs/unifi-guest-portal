@@ -1,0 +1,53 @@
+{% extends "admin/base.html" %}
+{% block title %}{{ "Edit" if site else "New" }} site{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>{{ site.name if site else "New site" }}</h1>
+  {% if site %}
+    <nav class="tabs" style="margin-bottom:16px;">
+      <a href="/admin/sites/{{ site.id }}"><strong>Settings</strong></a>
+      <a href="/admin/sites/{{ site.id }}/branding">Branding</a>
+    </nav>
+  {% endif %}
+  <form method="post" action="{{ '/admin/sites/' ~ site.id if site else '/admin/sites' }}">
+    <div class="row">
+      <div>
+        <label>Site ID (slug)</label>
+        <input name="id" value="{{ site.id if site else '' }}" {{ 'readonly' if site else '' }} required>
+      </div>
+      <div>
+        <label>Name</label>
+        <input name="name" value="{{ site.name if site else '' }}" required>
+      </div>
+    </div>
+    <div class="row">
+      <div><label>UniFi host</label><input name="unifi_host" value="{{ site.unifi_host if site else '' }}" required></div>
+      <div><label>UniFi site</label><input name="unifi_site" value="{{ site.unifi_site if site else 'default' }}"></div>
+    </div>
+    <div class="row">
+      <div><label>SSID</label><input name="ssid" value="{{ site.ssid if site else '' }}"></div>
+      <div><label>Session limit (minutes)</label><input name="session_limit_minutes" type="number" value="{{ site.session_limit_minutes if site else 1440 }}"></div>
+    </div>
+    <label>UniFi API key {% if site %}<span class="muted">(leave blank to keep current)</span>{% endif %}</label>
+    <input name="unifi_api_key" type="password" placeholder="{{ '••••••••' if site and site.unifi_api_key else '' }}">
+    <h2 style="margin-top:20px;">Auth methods</h2>
+    <label><input type="checkbox" name="oidc_enabled" {{ 'checked' if site and site.oidc_enabled else '' }}> Authentik OIDC</label>
+    <label><input type="checkbox" name="password_enabled" {{ 'checked' if site and site.password_enabled else '' }}> Fixed password</label>
+    <label><input type="checkbox" name="token_enabled" {{ 'checked' if site and site.token_enabled else '' }}> Access tokens</label>
+    <label style="margin-top:12px;">Fixed password {% if site %}<span class="muted">(leave blank to keep current)</span>{% endif %}</label>
+    <input name="fixed_password" type="password">
+    <div style="margin-top:20px;">
+      <button class="btn" type="submit">Save</button>
+      {% if site %}
+        <a class="btn secondary" href="/admin/sites/{{ site.id }}/preview" target="_blank">Preview portal</a>
+      {% endif %}
+    </div>
+  </form>
+  {% if site %}
+  <form method="post" action="/admin/sites/{{ site.id }}/delete" style="margin-top:14px;"
+        onsubmit="return confirm('Delete this site?');">
+    <button class="btn danger" type="submit">Delete site</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}
