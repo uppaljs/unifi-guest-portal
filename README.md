@@ -80,7 +80,8 @@ All logs are written to `./logs` (mounted into the containers):
 - `portal.log` — everything (app + UniFi), rolls daily to `portal-YYYY-MM-DD.log`
 - `unifi.log` — every UniFi request/response only, rolls to `unifi-YYYY-MM-DD.log`
 - `nginx-access.log` / `nginx-error.log` — rotated daily by the `logrotate`
-  sidecar to `nginx-access.log-YYYY-MM-DD` / `nginx-error.log-YYYY-MM-DD`
+  sidecar to `nginx-access.log-YYYY-MM-DD` / `nginx-error.log-YYYY-MM-DD`;
+  archives older than **7 days are gzipped** (recent ones stay plain text)
 
 App logs rotate via Python (`LOG_DIR`); nginx logs via a logrotate container.
 Both keep 30 days.

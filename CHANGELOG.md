@@ -7,7 +7,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 - Dedicated **`logs/unifi.log`** (daily → `unifi-YYYY-MM-DD.log`) for UniFi traffic only, alongside the full `portal.log`.
-- **Daily nginx log rotation** via a `logrotate` sidecar (copytruncate) → `nginx-access.log-YYYY-MM-DD` / `nginx-error.log-YYYY-MM-DD`.
+- **Daily nginx log rotation** via a `logrotate` sidecar (copytruncate) → `nginx-access.log-YYYY-MM-DD` / `nginx-error.log-YYYY-MM-DD`. Rotated archives older than 7 days are gzipped (recent ones stay plain text).
 - `ADMIN_HOST` env (default `127.0.0.1`) controls the host interface the admin port is published on in docker-compose; admin is unreachable from the guest LAN by default. `ADMIN_BIND` default is now `127.0.0.1` for non-Docker runs.
 
 ### Changed
