@@ -47,14 +47,28 @@ def test_failure_is_logged(monkeypatch, caplog):
     assert "error" in text.lower()
 
 
-def test_logging_setup_creates_daily_file(tmp_path):
+def test_logging_setup_creates_daily_files(tmp_path):
     from app.logging_setup import configure_logging
     log_dir = tmp_path / "logs"
     configure_logging(str(log_dir))
     logging.getLogger("app.unifi").info("hello unifi")
-    for h in logging.getLogger().handlers:
-        h.flush()
-    assert (log_dir / "portal.log").exists()
-    assert "hello unifi" in (log_dir / "portal.log").read_text()
-    # reset root handlers so we don't leak into other tests
-    logging.getLogger().handlers.clear()
+    logging.getLogger("app.other").info("hello other")
+    root = logging.getLogger()
+    ulog = logging.getLogger("app.unifi")
+    for lg in (root, ulog):
+        for h in lg.handlers:
+            h.flush()
+    try:
+        assert (log_dir / "portal.log").exists()
+        assert (log_dir / "unifi.log").exists()
+        # dedicated file has UniFi lines...
+        assert "hello unifi" in (log_dir / "unifi.log").read_text()
+        assert "hello other" not in (log_dir / "unifi.log").read_text()
+        # ...and portal.log has everything (UniFi propagates to root)
+        portal = (log_dir / "portal.log").read_text()
+        assert "hello unifi" in portal and "hello other" in portal
+    finally:
+        for lg in (root, ulog):
+            for h in list(lg.handlers):
+                h.close()
+                lg.removeHandler(h)

@@ -6,6 +6,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [Unreleased]
 
 ### Added
+- Dedicated **`logs/unifi.log`** (daily → `unifi-YYYY-MM-DD.log`) for UniFi traffic only, alongside the full `portal.log`.
+- **Daily nginx log rotation** via a `logrotate` sidecar (copytruncate) → `nginx-access.log-YYYY-MM-DD` / `nginx-error.log-YYYY-MM-DD`.
+- `ADMIN_HOST` env (default `127.0.0.1`) controls the host interface the admin port is published on in docker-compose; admin is unreachable from the guest LAN by default. `ADMIN_BIND` default is now `127.0.0.1` for non-Docker runs.
+
+### Changed
+- Renamed `docker-compose.portal.yml` → **`docker-compose.yml`** (`docker compose up` needs no `-f`).
+
+### Added
 - **Full request/response logging for UniFi** (`app.unifi` logger): every operation logs the call + result, and real controller calls log the raw request payload and response. Output goes to the console and to daily-rotated files via `app/logging_setup.py` (`LOG_DIR`, default `logs/`): active `portal.log`, archived `portal-YYYY-MM-DD.log`. nginx access/error logs are written to the same host `./logs` folder (mounted in docker-compose).
 
 ### Fixed

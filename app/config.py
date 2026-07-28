@@ -42,7 +42,7 @@ class Settings:
     guest_port: int = 8000
     admin_port: int = 8001
     guest_bind: str = "0.0.0.0"
-    admin_bind: str = "0.0.0.0"
+    admin_bind: str = "127.0.0.1"  # admin listens on loopback by default
     log_dir: str = "logs"
 
 
@@ -59,7 +59,7 @@ def load_settings() -> Settings:
         guest_port=int(os.environ.get("GUEST_PORT", "8000")),
         admin_port=int(os.environ.get("ADMIN_PORT", "8001")),
         guest_bind=os.environ.get("GUEST_BIND", "0.0.0.0"),
-        admin_bind=os.environ.get("ADMIN_BIND", "0.0.0.0"),
+        admin_bind=os.environ.get("ADMIN_BIND", "127.0.0.1"),
     )
 
 

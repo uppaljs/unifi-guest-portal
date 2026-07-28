@@ -46,7 +46,7 @@ DB is the source of truth and those variables are ignored — manage everything 
 
 ### 2. Run
 ```bash
-docker compose -f docker-compose.portal.yml up -d --build
+docker compose up -d --build
 ```
 
 ### 3. Configure UniFi
@@ -67,9 +67,23 @@ the admin surface off the guest network:
   are not mounted here at all, so guests get a plain 404.
 - **Admin port** (`ADMIN_PORT`, default 8001) — the full app including `/admin`.
 
-Both share the same DB and simulator. **Firewall the admin port** to a trusted
-network/VPN (the compose file binds it to `127.0.0.1` by default; set `ADMIN_BIND`
-to a trusted interface as needed). nginx proxies only the guest port for guests.
+Both share the same DB and simulator. **The admin port is firewalled by default**:
+docker-compose publishes it only on `ADMIN_HOST` (default `127.0.0.1`), so guests on
+the LAN cannot reach it. Set `ADMIN_HOST` in `.env` to a trusted/VPN interface (or
+`0.0.0.0`) to expose it more widely. Without Docker, `ADMIN_BIND` (default `127.0.0.1`)
+controls the same thing. nginx proxies only the guest port for guests.
+
+## Logs
+
+All logs are written to `./logs` (mounted into the containers):
+
+- `portal.log` — everything (app + UniFi), rolls daily to `portal-YYYY-MM-DD.log`
+- `unifi.log` — every UniFi request/response only, rolls to `unifi-YYYY-MM-DD.log`
+- `nginx-access.log` / `nginx-error.log` — rotated daily by the `logrotate`
+  sidecar to `nginx-access.log-YYYY-MM-DD` / `nginx-error.log-YYYY-MM-DD`
+
+App logs rotate via Python (`LOG_DIR`); nginx logs via a logrotate container.
+Both keep 30 days.
 
 ## Admin panel
 
