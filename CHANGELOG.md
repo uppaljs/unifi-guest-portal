@@ -6,6 +6,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [Unreleased]
 
 ### Added
+- **Full request/response logging for UniFi** (`app.unifi` logger): every operation logs the call + result, and real controller calls log the raw request payload and response. Output goes to the console and to daily-rotated files via `app/logging_setup.py` (`LOG_DIR`, default `logs/`): active `portal.log`, archived `portal-YYYY-MM-DD.log`. nginx access/error logs are written to the same host `./logs` folder (mounted in docker-compose).
+
+### Fixed
+- **All error pages are now branded.** HTTP errors, 404s, validation errors and unhandled exceptions render the branded `error.html` (per-site branding via `?site=`, else global) instead of raw FastAPI JSON. Registered on the guest, admin and combined apps.
+
+### Added
 - **Admin on a separate port**: guest and admin are served on two ports in one process (`GUEST_PORT`/`ADMIN_PORT`, default 8000/8001) via `app/serve.py` + `create_split_apps`. The guest port has no `/admin` routes mounted (guests get 404); the admin port serves the full app. Both share one DB + simulator. Firewall the admin port to isolate it from the guest LAN (compose binds it to 127.0.0.1 by default).
 - **UniFi simulator** (`UNIFI_SIMULATE=true`): an in-process `SimulatedController` serving all controller calls with stateful, time-evolving client stats (uptime/throughput/signal). Seeds fake clients per site; guest authorizations and admin actions (kick/ban/extend/rename) mutate the simulation live. Includes an admin **Simulator** page (spawn/clear), a **SIMULATION** badge, and a spawn button on the Clients view — so the whole system runs and is demoable with no real UniFi hardware. Swappable backend seam in `app/unifi.py` (real by default).
 - **Simulator persistence**: simulated clients are stored in a `sim_clients` table (`SqliteSimStore`) and survive restarts; a fresh simulation seeds, an existing one reloads.

@@ -2,7 +2,9 @@
 import logging
 
 from fastapi import APIRouter, Form, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app import branding, models, state
 from app import unifi
@@ -28,8 +30,42 @@ def _render(request, name, status_code=200, **ctx):
     return HTMLResponse(tmpl.render(request=request, **ctx), status_code=status_code)
 
 
+def render_error(request, message, status_code=400):
+    """Render the branded error page. Uses the ?site= branding if present,
+    otherwise the global default. Safe to call from exception handlers."""
+    site_id = request.query_params.get("site", "") or ""
+    b = branding.resolve(request.app.state.conn, site_id)
+    tmpl = request.app.state.templates.env.get_template("error.html")
+    return HTMLResponse(tmpl.render(request=request, message=message, branding=b),
+                        status_code=status_code)
+
+
 def _error(request, message, status_code=400):
-    return _render(request, "error.html", status_code=status_code, message=message)
+    return render_error(request, message, status_code)
+
+
+def register_error_handlers(app):
+    """Route HTTP errors, validation errors and unhandled exceptions through the
+    branded error page so no page is ever served unbranded."""
+    @app.exception_handler(StarletteHTTPException)
+    async def _http_error(request: Request, exc: StarletteHTTPException):
+        if exc.status_code == 404:
+            msg = "Page not found."
+        elif isinstance(exc.detail, str) and exc.detail:
+            msg = exc.detail
+        else:
+            msg = "Something went wrong."
+        return render_error(request, msg, exc.status_code)
+
+    @app.exception_handler(RequestValidationError)
+    async def _validation_error(request: Request, exc: RequestValidationError):
+        return render_error(
+            request, "Missing required information. Please reconnect to the guest WiFi.", 400)
+
+    @app.exception_handler(Exception)
+    async def _unhandled(request: Request, exc: Exception):
+        logger.exception("Unhandled error on %s", request.url.path)
+        return render_error(request, "Something went wrong. Please try again.", 500)
 
 
 @router.get("/branding/{site_id}/{which}")
@@ -111,7 +147,7 @@ async def index(request: Request):
 async def portal(request: Request, site: str, mac: str, ap: str = "", url: str = ""):
     site_obj = _resolve_site(request, site_id=site)
     if site_obj is None:
-        raise HTTPException(status_code=400, detail=f"Unknown site: {site}")
+        return render_error(request, "Unknown network. Please reconnect to the guest WiFi.", 400)
     st = _new_state(request, site_obj, mac, ap, url)
     return _render(request, "portal.html", site=site_obj,
                    methods=_enabled_methods(site_obj), state=st)

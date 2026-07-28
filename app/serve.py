@@ -13,6 +13,7 @@ import logging
 import uvicorn
 
 from app.config import load_settings
+from app.logging_setup import configure_logging
 from app.main import create_split_apps
 
 logger = logging.getLogger(__name__)
@@ -20,6 +21,7 @@ logger = logging.getLogger(__name__)
 
 async def _serve():
     settings = load_settings()
+    configure_logging(settings.log_dir)
     guest_app, admin_app = create_split_apps(settings)
     servers = [
         uvicorn.Server(uvicorn.Config(

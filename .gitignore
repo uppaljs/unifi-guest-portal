@@ -11,3 +11,7 @@ build/
 .idea/
 .venv/
 app/data/*.db
+
+# runtime logs (mounted to ./logs)
+logs/*
+!logs/.gitkeep

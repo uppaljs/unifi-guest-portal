@@ -100,6 +100,11 @@ def _admin_router():
     return router
 
 
+def _register_errors(app):
+    from app.guest import register_error_handlers
+    register_error_handlers(app)
+
+
 def create_app(settings=None) -> FastAPI:
     """Single combined app (guest + admin) on one port."""
     settings = settings or config.load_settings()
@@ -108,6 +113,7 @@ def create_app(settings=None) -> FastAPI:
     _apply_core(app, core, run_churn=True)
     app.include_router(_admin_router())
     app.include_router(_guest_router())
+    _register_errors(app)
     return app
 
 
@@ -130,6 +136,8 @@ def create_split_apps(settings=None):
     admin_app.include_router(_admin_router())
     admin_app.include_router(_guest_router())
 
+    _register_errors(guest_app)
+    _register_errors(admin_app)
     return guest_app, admin_app
 
 

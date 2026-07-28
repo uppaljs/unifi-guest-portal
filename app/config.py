@@ -43,11 +43,13 @@ class Settings:
     admin_port: int = 8001
     guest_bind: str = "0.0.0.0"
     admin_bind: str = "0.0.0.0"
+    log_dir: str = "logs"
 
 
 def load_settings() -> Settings:
     return Settings(
         db_path=os.environ.get("PORTAL_DB_PATH", "app/data/portal.db"),
+        log_dir=os.environ.get("LOG_DIR", "logs"),
         secret_key=os.environ["PORTAL_SECRET_KEY"],
         encryption_key=os.environ["PORTAL_ENCRYPTION_KEY"],
         admin_password=os.environ.get("ADMIN_PASSWORD", ""),
